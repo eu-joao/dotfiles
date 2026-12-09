@@ -6,6 +6,5 @@ AGENTS.md
 **/.zcompdump*
 .config/tmux/plugins/
 
-.agents/
 .cursor/
 .claude/
