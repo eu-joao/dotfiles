@@ -6,17 +6,18 @@ Este repositório guarda os dotfiles pessoais, geridos com chezmoi. O clone font
 
 - `specs/<app>.md`: referência do comportamento esperado de cada app (tmux, zsh), sobre o deploy. Fica só no repo (ignorado pelo chezmoi), nunca dentro do diretório do app. Leia a spec do app antes de alterar a configuração dele.
 - `.chezmoiignore`: arquivos do source que não são deployados para a home (docs, testes e arquivos gerados em tempo de execução).
+- `.github/workflows/`: CI que roda a suíte de testes do sistema de temas.
 - Sistema de temas: planejado na issue #1 e nas suas subissues. Cada etapa é uma subissue.
 
 ## Fluxo de trabalho
 
 - A `main` é a trunk e está protegida contra force-push e deleção, inclusive para admins. Trabalho não entra nela com commit direto.
 - Cada etapa vive em uma issue (ou subissue). O trabalho acontece em uma branch `{numero}-{titulo-kebab}`, em worktree própria em `~/github/worktrees/`. Sem issue, use uma branch descritiva curta em kebab.
-- Não há Pull Requests neste repositório. A branch é local: nada é enviado para o remote antes do merge.
+- Não há Pull Requests neste repositório: a branch vai para o remote (push só dela), o CI roda a cada push em qualquer branch, e o merge com squash é feito direto na `main`.
 - A branch nasce da `main` atualizada, sem misturar alterações não commitadas que já existam no clone fonte.
-- O repositório não tem CI configurado hoje. O gate antes do merge são as validações locais pertinentes ao que mudou (ver Validação).
-- Com as validações verdes, faça merge com squash da branch na `main` (`git merge --squash`), commit com o padrão de mensagem abaixo e push da `main`.
-- Depois do merge, apague a branch e o worktree. Rode as validações pertinentes de novo na `main` como última verificação.
+- O merge com squash só acontece com as validações locais pertinentes ao que mudou **e** o CI verdes. Commits novos na branch disparam o CI de novo.
+- Com tudo verde, faça merge com squash da branch na `main` (`git merge --squash`), commit com o padrão de mensagem abaixo e push da `main`.
+- Depois do merge, apague a branch local, a branch remota e o worktree. O CI roda de novo na `main` como última verificação.
 
 ## Convenções
 
@@ -35,5 +36,5 @@ Execute as validações pertinentes aos arquivos alterados:
 - Python: conferir a sintaxe e rodar os testes do arquivo alterado, quando existirem.
 - Configurações de app: carregar a configuração como o app carrega (tmux sobe, nvim em modo headless, xrdb lê o Xresources), sem erro.
 - Chezmoi: conferir o diff do deploy num destino temporário antes de confiar na mudança.
-- Sistema de temas (quando a subissue de testes existir): `python3 tests/check_themes.py`.
+- Sistema de temas: `python3 tests/check_themes.py` (o mesmo comando roda no CI a cada push).
 - Markdown: reler caminhos, comandos e links citados, para não documentar coisa que não existe.

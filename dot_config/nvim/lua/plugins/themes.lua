@@ -1,7 +1,11 @@
 -- Tema ativo gerado pelo set-theme em lua/config/current_theme.lua.
--- Sem o arquivo (ou com conteudo invalido), vale o rose-pine.
+-- Sem o arquivo (ou com conteúdo inválido), vale o rose-pine.
 local function tema_ativo()
-  local ok, tema = pcall(require, "config.current_theme")
+  local caminho = vim.fn.expand("~/.config/nvim/lua/config/current_theme.lua")
+  if vim.fn.filereadable(caminho) == 0 then
+    return "rose-pine"
+  end
+  local ok, tema = pcall(dofile, caminho)
   if ok and type(tema) == "string" and tema ~= "" then
     return tema
   end

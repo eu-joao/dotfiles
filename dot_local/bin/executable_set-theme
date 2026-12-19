@@ -9,17 +9,20 @@ Uso:
 
 As paletas ficam em ~/.config/themes/<id>/palette.toml. Ao aplicar, o
 script gera o arquivo de tema ativo de cada app e grava o id em
-~/.local/state/set-theme/current. Todas as paletas sao validadas antes
+~/.local/state/set-theme/current. Todas as paletas são validadas antes
 de qualquer arquivo ser escrito.
 """
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
+from enum import Enum
 from pathlib import Path
 
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -32,6 +35,38 @@ TMUX_KEYS = {
     "bg_secondary_tinted", "inactive_fg",
 }
 THEME_ICON = "\uf120"
+RELOAD_TIMEOUT = 10
+FZF_CANCELLED_EXIT = 130
+
+# Ordem dos recursos do xterm: (chave da paleta, recurso X).
+XTERM_RESOURCES = [
+    ("fg", "foreground"),
+    ("bg", "background"),
+    ("cursor", "cursorColor"),
+    ("pointer", "pointerColor"),
+    ("selection_bg", "highlightColor"),
+    ("selection_fg", "highlightTextColor"),
+]
+XTERM_MODES = [
+    ("bold", "colorBD"),
+    ("underline", "colorUL"),
+    ("italic", "colorIT"),
+    ("blink", "colorBL"),
+]
+
+
+class PaletteError(Exception):
+    """Problemas de palette que impedem qualquer escrita."""
+
+    def __init__(self, problems):
+        self.problems = problems
+        super().__init__("; ".join(problems))
+
+
+class MenuChoice(Enum):
+    SELECTED = "selected"
+    CANCELLED = "cancelled"
+    UNAVAILABLE = "unavailable"
 
 
 def home_path(*parts):
@@ -74,28 +109,28 @@ def discover_theme_ids():
     return sorted(p.parent.name for p in base.glob("*/palette.toml"))
 
 
-def validate_palette(data, theme_id):
-    """Devolve a lista de problemas da paleta; vazia quando ela esta valida."""
+def section_or_none(data, section, expected, problems):
+    if section not in data:
+        problems.append(f"seção [{section}] faltando")
+        return None
+    value = data[section]
+    if not isinstance(value, dict):
+        problems.append(f"seção [{section}] não é uma tabela")
+        return None
+    keys = set(value)
+    for missing in sorted(expected - keys):
+        problems.append(f"[{section}] falta a chave {missing}")
+    for extra in sorted(keys - expected):
+        problems.append(f"[{section}] chave desconhecida {extra}")
+    return value
+
+
+def validate_palette(data):
+    """Devolve a lista de problemas da paleta; vazia quando ela está válida."""
     problems = []
-
-    def check_keys(section, expected):
-        if section not in data:
-            problems.append(f"seção [{section}] faltando")
-            return None
-        value = data[section]
-        if not isinstance(value, dict):
-            problems.append(f"seção [{section}] não é uma tabela")
-            return None
-        keys = set(value)
-        for missing in sorted(expected - keys):
-            problems.append(f"[{section}] falta a chave {missing}")
-        for extra in sorted(keys - expected):
-            problems.append(f"[{section}] chave desconhecida {extra}")
-        return value
-
-    cores = check_keys("cores", CORES_KEYS)
-    tmux = check_keys("tmux", TMUX_KEYS)
-    nvim = check_keys("nvim", {"colorscheme"})
+    cores = section_or_none(data, "cores", CORES_KEYS, problems)
+    tmux = section_or_none(data, "tmux", TMUX_KEYS, problems)
+    nvim = section_or_none(data, "nvim", {"colorscheme"}, problems)
 
     if cores is not None:
         for key in sorted(CORES_KEYS - {"ansi"}):
@@ -123,12 +158,13 @@ def validate_palette(data, theme_id):
 
 
 def load_palettes():
-    """Carrega e valida todas as paletas. Devolve None se alguma falhar."""
+    """Carrega e valida todas as paletas, ou levanta PaletteError."""
     ids = discover_theme_ids()
     if not ids:
-        error(f"nenhum tema encontrado em {themes_dir()} "
-              "(esperado um palette.toml por tema em <id>/palette.toml)")
-        return None
+        raise PaletteError([
+            f"nenhum tema encontrado em {themes_dir()} "
+            "(esperado um palette.toml por tema em <id>/palette.toml)"
+        ])
     palettes = {}
     all_problems = []
     for theme_id in ids:
@@ -138,42 +174,32 @@ def load_palettes():
         except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
             all_problems.append(f"{theme_id}: TOML inválido: {exc}")
             continue
-        problems = validate_palette(data, theme_id)
+        problems = validate_palette(data)
         if problems:
             all_problems.extend(f"{theme_id}: {p}" for p in problems)
         else:
             palettes[theme_id] = data
     if all_problems:
-        for problem in all_problems:
-            print(f"set-theme: erro: paleta inválida: {problem}", file=sys.stderr)
-        return None
+        raise PaletteError(all_problems)
     return palettes
+
+
+def report_palette_error(exc):
+    for problem in exc.problems:
+        print(f"set-theme: erro: paleta inválida: {problem}", file=sys.stderr)
+    return 1
 
 
 def render_xterm(theme_id, cores):
     lines = [f"! Tema: {theme_id} (gerado por set-theme)", ""]
-    lines += [
-        f"UXTerm*foreground: {cores['fg']}",
-        f"UXTerm*background: {cores['bg']}",
-        f"UXTerm*cursorColor: {cores['cursor']}",
-        f"UXTerm*pointerColor: {cores['pointer']}",
-        f"UXTerm*highlightColor: {cores['selection_bg']}",
-        f"UXTerm*highlightTextColor: {cores['selection_fg']}",
-        "",
-    ]
+    lines += [f"UXTerm*{resource}: {cores[key]}" for key, resource in XTERM_RESOURCES]
+    lines.append("")
     lines += [f"UXTerm*color{i}: {cores['ansi'][i]}" for i in range(16)]
-    lines += [
-        "",
-        "UXTerm*colorBDMode: true",
-        f"UXTerm*colorBD: {cores['bold']}",
-        "UXTerm*colorULMode: true",
-        f"UXTerm*colorUL: {cores['underline']}",
-        "UXTerm*colorITMode: true",
-        f"UXTerm*colorIT: {cores['italic']}",
-        "UXTerm*colorBLMode: true",
-        f"UXTerm*colorBL: {cores['blink']}",
-        "",
-    ]
+    lines.append("")
+    for key, resource in XTERM_MODES:
+        lines.append(f"UXTerm*{resource}Mode: true")
+        lines.append(f"UXTerm*{resource}: {cores[key]}")
+    lines.append("")
     return "\n".join(lines)
 
 
@@ -183,30 +209,37 @@ def render_tmux(theme_id, cores, tmux):
     accent = tmux["accent"]
     bg_secondary = tmux["bg_secondary"]
     inactive_fg = tmux["inactive_fg"]
-    lines = [
-        f"# Tema: {theme_id} (gerado por set-theme)",
-        "",
-        f'set -g @theme-bg "{bg}"',
-        f'set -g @theme-fg "{fg}"',
-        f'set -g @theme-accent "{accent}"',
-        f'set -g @theme-accent-bright "{tmux["accent_bright"]}"',
-        f'set -g @theme-separator "{tmux["separator"]}"',
-        f'set -g @theme-bg-secondary "{bg_secondary}"',
-        f'set -g @theme-bg-secondary-tinted "{tmux["bg_secondary_tinted"]}"',
-        f'set -g @theme-icon-session "{THEME_ICON}"',
-        "",
-        f'set -g @status-bg "{bg}"',
-        f'set -g @status-fg "{fg}"',
-        f'set -g @status-current-bg "{bg_secondary}"',
-        f'set -g @status-current-fg "{accent}"',
-        f'set -g @status-inactive-bg "{bg}"',
-        f'set -g @status-inactive-fg "{inactive_fg}"',
-        "",
-        f'set -g @window-active-bg "{bg_secondary}"',
-        f'set -g @window-active-fg "{accent}"',
-        f'set -g @window-inactive-bg "{bg}"',
-        f'set -g @window-inactive-fg "{inactive_fg}"',
-        "",
+    groups = [
+        [
+            ("@theme-bg", bg),
+            ("@theme-fg", fg),
+            ("@theme-accent", accent),
+            ("@theme-accent-bright", tmux["accent_bright"]),
+            ("@theme-separator", tmux["separator"]),
+            ("@theme-bg-secondary", bg_secondary),
+            ("@theme-bg-secondary-tinted", tmux["bg_secondary_tinted"]),
+            ("@theme-icon-session", THEME_ICON),
+        ],
+        [
+            ("@status-bg", bg),
+            ("@status-fg", fg),
+            ("@status-current-bg", bg_secondary),
+            ("@status-current-fg", accent),
+            ("@status-inactive-bg", bg),
+            ("@status-inactive-fg", inactive_fg),
+        ],
+        [
+            ("@window-active-bg", bg_secondary),
+            ("@window-active-fg", accent),
+            ("@window-inactive-bg", bg),
+            ("@window-inactive-fg", inactive_fg),
+        ],
+    ]
+    lines = [f"# Tema: {theme_id} (gerado por set-theme)", ""]
+    for group in groups:
+        lines += [f'set -g {var} "{value}"' for var, value in group]
+        lines.append("")
+    lines += [
         'set -g mode-style "fg=#{@theme-bg},bg=#{@theme-accent}"',
         'set -g message-style "fg=#{@theme-bg},bg=#{@theme-accent}"',
         "",
@@ -219,9 +252,43 @@ def render_nvim(theme_id, nvim):
     return f"{header}\nreturn {json.dumps(nvim['colorscheme'], ensure_ascii=False)}\n"
 
 
-def write_file(path, content):
+def stage_file(path, content):
+    """Escreve o conteudo num temporario ao lado do destino e devolve o caminho."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    tmp = tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent,
+        prefix=f".{path.name}.", suffix=".tmp", delete=False)
+    try:
+        with tmp:
+            tmp.write(content)
+        os.chmod(tmp.name, 0o644)
+    except BaseException:
+        Path(tmp.name).unlink(missing_ok=True)
+        raise
+    return Path(tmp.name)
+
+
+def write_files_atomically(files):
+    """Prepara todos os temporarios antes de publicar qualquer arquivo."""
+    staged = [(stage_file(path, content), path) for path, content in files]
+    try:
+        for tmp, dest in staged:
+            os.replace(tmp, dest)
+    finally:
+        for tmp, _dest in staged:
+            tmp.unlink(missing_ok=True)
+
+
+def run_reload(command, label):
+    try:
+        result = subprocess.run(
+            command, capture_output=True, text=True, timeout=RELOAD_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        warn(f"{label} demorou mais de {RELOAD_TIMEOUT}s e foi interrompido")
+        return
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip().splitlines()
+        warn(f"{label} falhou" + (f": {detail[0]}" if detail else ""))
 
 
 def reload_xterm():
@@ -231,11 +298,7 @@ def reload_xterm():
         warn("xrdb não encontrado ou ~/.Xresources ausente; "
              "recarregue manualmente com: xrdb -merge ~/.Xresources")
         return
-    result = subprocess.run(
-        [xrdb, "-merge", str(xresources)], capture_output=True, text=True)
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout).strip().splitlines()
-        warn("xrdb -merge falhou" + (f": {detail[0]}" if detail else ""))
+    run_reload([xrdb, "-merge", str(xresources)], "xrdb -merge")
 
 
 def reload_tmux():
@@ -243,15 +306,17 @@ def reload_tmux():
     if tmux is None:
         warn("tmux não encontrado; o tema vale na próxima sessão")
         return
-    running = subprocess.run(
-        [tmux, "list-sessions"], capture_output=True, text=True)
+    try:
+        running = subprocess.run(
+            [tmux, "list-sessions"], capture_output=True, text=True,
+            timeout=RELOAD_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        warn("tmux list-sessions demorou demais; reload pulado")
+        return
     if running.returncode != 0:
         return
-    result = subprocess.run(
-        [tmux, "source-file", str(tmux_current())], capture_output=True, text=True)
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout).strip().splitlines()
-        warn("tmux source-file do tema falhou" + (f": {detail[0]}" if detail else ""))
+    run_reload([tmux, "source-file", str(tmux_current())],
+               "tmux source-file do tema")
 
 
 def apply_theme(theme_id, palettes):
@@ -264,10 +329,9 @@ def apply_theme(theme_id, palettes):
         (xterm_current(), render_xterm(theme_id, palette["cores"])),
         (tmux_current(), render_tmux(theme_id, palette["cores"], palette["tmux"])),
         (nvim_current(), render_nvim(theme_id, palette["nvim"])),
+        (state_file(), f"{theme_id}\n"),
     ]
-    for path, content in contents:
-        write_file(path, content)
-    write_file(state_file(), f"{theme_id}\n")
+    write_files_atomically(contents)
     reload_xterm()
     reload_tmux()
     print(f"Tema ativo: {theme_id}")
@@ -277,19 +341,22 @@ def apply_theme(theme_id, palettes):
 def choose_with_fzf(theme_ids):
     fzf = shutil.which("fzf")
     if fzf is None:
-        return None
+        return MenuChoice.UNAVAILABLE, None
     try:
         result = subprocess.run(
             [fzf, "--prompt", "tema: "],
             input="\n".join(theme_ids) + "\n",
             capture_output=True, text=True)
     except OSError:
-        return None
-    if result.returncode == 130:
-        return ""
+        return MenuChoice.UNAVAILABLE, None
+    if result.returncode == FZF_CANCELLED_EXIT:
+        return MenuChoice.CANCELLED, None
     if result.returncode != 0:
-        return None
-    return result.stdout.strip()
+        return MenuChoice.UNAVAILABLE, None
+    choice = result.stdout.strip()
+    if not choice:
+        return MenuChoice.CANCELLED, None
+    return MenuChoice.SELECTED, choice
 
 
 def choose_numbered(theme_ids):
@@ -297,18 +364,18 @@ def choose_numbered(theme_ids):
         print(f"{i}) {theme_id}")
     line = sys.stdin.readline()
     if not line:
-        return ""
+        return MenuChoice.CANCELLED, None
     choice = line.strip()
     if choice.isdigit() and 1 <= int(choice) <= len(theme_ids):
-        return theme_ids[int(choice) - 1]
-    return ""
+        return MenuChoice.SELECTED, theme_ids[int(choice) - 1]
+    return MenuChoice.CANCELLED, None
 
 
 def choose_theme(theme_ids):
-    choice = choose_with_fzf(theme_ids)
-    if choice is None:
-        choice = choose_numbered(theme_ids)
-    return choice
+    kind, choice = choose_with_fzf(theme_ids)
+    if kind is not MenuChoice.UNAVAILABLE:
+        return kind, choice
+    return choose_numbered(theme_ids)
 
 
 def main(argv=None):
@@ -323,11 +390,15 @@ def main(argv=None):
                        help="mostra o tema ativo registrado")
     args = parser.parse_args(argv)
 
+    if args.tema and (args.list or args.current):
+        parser.error("informe um tema ou --list/--current, não os dois")
+
     if args.list:
-        ids = discover_theme_ids()
-        if not ids:
-            return error(f"nenhum tema encontrado em {themes_dir()}")
-        print("\n".join(ids))
+        try:
+            palettes = load_palettes()
+        except PaletteError as exc:
+            return report_palette_error(exc)
+        print("\n".join(sorted(palettes)))
         return 0
 
     if args.current:
@@ -337,15 +408,16 @@ def main(argv=None):
         print(path.read_text(encoding="utf-8").strip())
         return 0
 
-    palettes = load_palettes()
-    if palettes is None:
-        return 1
+    try:
+        palettes = load_palettes()
+    except PaletteError as exc:
+        return report_palette_error(exc)
 
     if args.tema:
         return apply_theme(args.tema, palettes)
 
-    choice = choose_theme(sorted(palettes))
-    if not choice:
+    kind, choice = choose_theme(sorted(palettes))
+    if kind is not MenuChoice.SELECTED or choice is None:
         print("set-theme: nenhum tema selecionado", file=sys.stderr)
         return 130
     if choice not in palettes:

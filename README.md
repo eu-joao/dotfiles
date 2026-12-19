@@ -42,4 +42,4 @@ Aplique o mesmo desenho: um template de geração dentro do `set-theme` para o f
 python3 tests/check_themes.py
 ```
 
-Roda o `set-theme` num HOME temporário e falha se uma paleta quebrar ou se um arquivo gerado não carregar no tmux, no xrdb ou no nvim. Não altera a sua configuração ativa.
+Roda o `set-theme` num HOME temporário e falha se uma paleta quebrar ou se um arquivo gerado não carregar no tmux, no xrdb ou no nvim. Não altera a sua configuração ativa. No GitHub, a mesma suíte roda em CI a cada push na `main` e nas branches de trabalho, antes do merge com squash.
