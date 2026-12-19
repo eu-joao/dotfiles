@@ -1,3 +1,13 @@
+-- Tema ativo gerado pelo set-theme em lua/config/current_theme.lua.
+-- Sem o arquivo (ou com conteudo invalido), vale o rose-pine.
+local function tema_ativo()
+  local ok, tema = pcall(require, "config.current_theme")
+  if ok and type(tema) == "string" and tema ~= "" then
+    return tema
+  end
+  return "rose-pine"
+end
+
 return {
   {
     "ellisonleao/gruvbox.nvim",
@@ -29,6 +39,12 @@ return {
     },
   },
   {
+    "Mofiqul/dracula.nvim",
+    opts = {
+      transparent_bg = true,
+    },
+  },
+  {
     "folke/tokyonight.nvim",
     opts = {
       transparent = true,
@@ -42,7 +58,7 @@ return {
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "catppuccin", -- gruvbox, catppuccin, rose-pine, tokyonight
+      colorscheme = tema_ativo(), -- gruvbox, catppuccin, rose-pine, dracula, tokyonight
     },
   },
 }
