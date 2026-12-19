@@ -11,7 +11,6 @@ Este repositório está configurado como um conjunto de dotfiles para ambiente z
 - `.zshrc`: arquivo central de configuração do shell zsh.
 - `.zcompdump-notebook-5.9`: dump de completions do zsh gerado pelo sistema.
 - `.zcompdump-notebook-5.9.zwc`: arquivo complementar de cache do dump de completions.
-- `spec.md`: documento de especificação do diretório atual.
 
 ### Estrutura relevante observada
 - O projeto é essencialmente um ambiente de shell customizado.

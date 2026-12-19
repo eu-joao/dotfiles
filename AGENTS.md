@@ -4,7 +4,7 @@
 
 Este repositório guarda os dotfiles pessoais, geridos com chezmoi. O clone fonte fica em `~/.local/share/chezmoi` e cada arquivo segue o padrão de nomes do chezmoi (`dot_config/` vira `~/.config/`, `dot_local/bin/` vira `~/.local/bin/`).
 
-- `dot_config/<app>/spec.md`: referência do comportamento esperado de cada app (tmux, zsh). Leia a spec do app antes de alterar a configuração dele.
+- `specs/<app>.md`: referência do comportamento esperado de cada app (tmux, zsh), sobre o deploy. Fica só no repo (ignorado pelo chezmoi), nunca dentro do diretório do app. Leia a spec do app antes de alterar a configuração dele.
 - `.chezmoiignore`: arquivos do source que não são deployados para a home (docs, testes e arquivos gerados em tempo de execução).
 - Sistema de temas: planejado na issue #1 e nas suas subissues. Cada etapa é uma subissue.
 
