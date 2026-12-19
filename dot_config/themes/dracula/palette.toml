@@ -1,0 +1,42 @@
+# Tema dracula: paleta unica do sistema de temas (issue #1).
+
+[cores]
+bg           = "#282a36"
+fg           = "#f8f8f2"
+cursor       = "#f8f8f2"
+pointer      = "#f8f8f2"
+selection_bg = "#44475a"
+selection_fg = "#f8f8f2"
+bold         = "#ffffff"
+underline    = "#8be9fd"
+italic       = "#bd93f9"
+blink        = "#ff5555"
+ansi = [
+  "#21222c",
+  "#ff5555",
+  "#50fa7b",
+  "#f1fa8c",
+  "#bd93f9",
+  "#ff79c6",
+  "#8be9fd",
+  "#f8f8f2",
+  "#6272a4",
+  "#ff6e6e",
+  "#69ff94",
+  "#ffffa5",
+  "#d6acff",
+  "#ff92df",
+  "#a4ffff",
+  "#ffffff"
+]
+
+[tmux]
+accent              = "#ff79c6"
+accent_bright       = "#ffd7f2"
+separator           = "#44475a"
+bg_secondary        = "#44475a"
+bg_secondary_tinted = "#5a4d63"
+inactive_fg         = "#6272a4"
+
+[nvim]
+colorscheme = "dracula"

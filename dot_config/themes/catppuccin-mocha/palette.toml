@@ -1,0 +1,42 @@
+# Tema catppuccin-mocha: paleta unica do sistema de temas (issue #1).
+
+[cores]
+bg           = "#11111b"
+fg           = "#cdd6f4"
+cursor       = "#f5e0dc"
+pointer      = "#f5e0dc"
+selection_bg = "#585b70"
+selection_fg = "#cdd6f4"
+bold         = "#f5e0dc"
+underline    = "#94e2d5"
+italic       = "#cba6f7"
+blink        = "#f38ba8"
+ansi = [
+  "#45475a",
+  "#f38ba8",
+  "#a6e3a1",
+  "#f9e2af",
+  "#89b4fa",
+  "#f5c2e7",
+  "#94e2d5",
+  "#bac2de",
+  "#585b70",
+  "#f38ba8",
+  "#a6e3a1",
+  "#f9e2af",
+  "#89b4fa",
+  "#f5c2e7",
+  "#94e2d5",
+  "#cdd6f4"
+]
+
+[tmux]
+accent              = "#cba6f7"
+accent_bright       = "#f5c2e7"
+separator           = "#313244"
+bg_secondary        = "#313244"
+bg_secondary_tinted = "#45475a"
+inactive_fg         = "#6c7086"
+
+[nvim]
+colorscheme = "catppuccin"
