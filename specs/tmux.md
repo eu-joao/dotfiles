@@ -104,3 +104,7 @@
 - O tpm deve ser instalado em ~/.config/tmux/plugins/tpm
   - git clone <https://github.com/tmux-plugins/tpm> ~/.tmux/plugins/tpm
 - O tmux sensible deve ser instalado em ~/.config/tmux/plugins/tmux-sensible
+
+## 7.0 Shell
+
+- O shell padrão para usar no tmux é o fish, verifique onde ele foi instalado para adicionar o comando corretamente na configuração.
