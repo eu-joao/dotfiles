@@ -1,7 +1,39 @@
 # Instruções para agentes
 
-- Não precisa fazer pull requests, faça commit direto na main.
-- A estrutura de diretórios e arquivos segue o padrão do Chezmoi.
-- Mantenha comentários simples em bloco para explicar detalhes específicos do código, evite os inline para não ficar visualmente poluído demais.
-- Os commits podem ser feitos no iperativo sem acentuação ou caracteres especiais, não precisar seguir conventional commits.
-- Verifique a pasta de spec como referência das configurações dos programas.
+## Contexto do repositório
+
+Este repositório guarda os dotfiles pessoais, geridos com chezmoi. O clone fonte fica em `~/.local/share/chezmoi` e cada arquivo segue o padrão de nomes do chezmoi (`dot_config/` vira `~/.config/`, `dot_local/bin/` vira `~/.local/bin/`).
+
+- `dot_config/<app>/spec.md`: referência do comportamento esperado de cada app (tmux, zsh). Leia a spec do app antes de alterar a configuração dele.
+- `.chezmoiignore`: arquivos do source que não são deployados para a home (docs, testes e arquivos gerados em tempo de execução).
+- Sistema de temas: planejado na issue #1 e nas suas subissues. Cada etapa é uma subissue.
+
+## Fluxo de trabalho
+
+- A `main` é a trunk. Não faça force-push nem apague a `main`. Trabalho não entra nela com commit direto.
+- Cada etapa vive em uma issue (ou subissue). O trabalho acontece em uma branch `{numero}-{titulo-kebab}`, em worktree própria em `~/github/worktrees/`. Sem issue, use uma branch descritiva curta em kebab.
+- Não há Pull Requests neste repositório. A branch é local: nada é enviado para o remote antes do merge.
+- A branch nasce da `main` atualizada, sem misturar alterações não commitadas que já existam no clone fonte.
+- O repositório não tem CI configurado hoje. O gate antes do merge são as validações locais pertinentes ao que mudou (ver Validação).
+- Com as validações verdes, faça merge com squash da branch na `main` (`git merge --squash`), commit com o padrão de mensagem abaixo e push da `main`.
+- Depois do merge, apague a branch e o worktree. Rode as validações pertinentes de novo na `main` como última verificação.
+
+## Convenções
+
+- Sem Conventional Commits. Mensagens de commit em minúsculo, no imperativo, sem acentuação nem caracteres especiais (ex.: `remove tasklist de temas migrada para a issue 1`).
+- A estrutura de diretórios e arquivos segue o padrão do chezmoi. Prefixos como `private_` e `executable_` só quando forem necessários.
+- Comentários simples em bloco, para explicar detalhes específicos. Evite comentários inline que poluam o arquivo.
+- Se a mudança alterar um comportamento descrito na spec de um app, atualize a spec correspondente na mesma branch.
+- Nunca rode `chezmoi apply` a partir de uma branch de trabalho nem sobre a home real para testar uma mudança. Use um HOME temporário (com `--source` da branch e destino temporário) quando precisar conferir o deploy.
+- Texto em português do Brasil, em linguagem simples, sem jargão desnecessário.
+
+## Validação
+
+Execute as validações pertinentes aos arquivos alterados:
+
+- Scripts shell: conferir a sintaxe (`bash -n` ou equivalente).
+- Python: conferir a sintaxe e rodar os testes do arquivo alterado, quando existirem.
+- Configurações de app: carregar a configuração como o app carrega (tmux sobe, nvim em modo headless, xrdb lê o Xresources), sem erro.
+- Chezmoi: conferir o diff do deploy num destino temporário antes de confiar na mudança.
+- Sistema de temas (quando a subissue de testes existir): `python3 tests/check_themes.py`.
+- Markdown: reler caminhos, comandos e links citados, para não documentar coisa que não existe.
