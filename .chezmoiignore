@@ -2,6 +2,10 @@ README.md
 fastfetch.png
 AGENTS.md
 specs/
+tests/
+.config/xterm/themes/current
+.config/tmux/themes/current.conf
+.config/nvim/lua/config/current_theme.lua
 **/.git/
 **/.gitignore
 **/.zcompdump*

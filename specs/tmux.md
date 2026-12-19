@@ -51,17 +51,22 @@
 
 ## 5.0 Temas
 
-- Os temas são carregados a partir do diretório ~/.config/tmux/themes/
+- O tema ativo é o arquivo gerado `~/.config/tmux/themes/current.conf`, criado pelo comando `set-theme` a partir da paleta `~/.config/themes/<id>/palette.toml`
+- O `tmux.conf` carrega esse arquivo com um source condicional: sem ele, o tmux sobe sem cores de tema, sem erro
+- Para trocar de tema: `set-theme <id>` (decisões completas na issue #1)
 - Os temas disponíveis são:
   - `rose-pine` - Tema inspirado no tema Rose Pine
   - `dracula` - Tema inspirado no tema Dracula
   - `gruvbox` - Tema inspirado no tema Gruvbox
-  - `solarized` - Tema inspirado no tema Solarized
-- Todos os temas seguem um template padrão, que define a aparência do painel de status, cores de fundo e cores de texto
+  - `catppuccin-mocha` - Tema inspirado no Catppuccin Mocha
+- Todos os temas seguem o mesmo template de geração, que define a aparência do painel de status, cores de fundo e cores de texto
 
-### 5.1 Template do tema
+### 5.1 Arquivo gerado do tema
 
-- O template do tema define as cores e a aparência do painel de status, incluindo a cor de fundo, cor do texto, cor do destaque e cor do separador
+- O template fica dentro do script `set-theme` e monta o `current.conf` a partir das seções `[cores]` e `[tmux]` da paleta
+- As variáveis `@theme-*` guardam a cor de fundo, a cor do texto, o destaque, o separador e o fundo secundário do tema
+- Os aliases `@status-*` e `@window-*` são derivados dessas variáveis no template, sem repetir valores na paleta
+- O ícone da sessão é fixo no template, não faz parte da paleta
 
 ### 5.2 Aparência do painel de status
 
