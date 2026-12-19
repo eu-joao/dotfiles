@@ -7,7 +7,7 @@ Este repositório guarda os dotfiles pessoais, geridos com chezmoi. O clone font
 - `specs/<app>.md`: referência do comportamento esperado de cada app (tmux, zsh), sobre o deploy. Fica só no repo (ignorado pelo chezmoi), nunca dentro do diretório do app. Leia a spec do app antes de alterar a configuração dele.
 - `.chezmoiignore`: arquivos do source que não são deployados para a home (docs, testes e arquivos gerados em tempo de execução).
 - `.github/workflows/`: CI que roda a suíte de testes do sistema de temas.
-- Sistema de temas: planejado na issue #1 e nas suas subissues. Cada etapa é uma subissue.
+- Sistema de temas: referência de uso e extensão em `specs/temas.md`. Cada etapa nova é uma issue.
 
 ## Fluxo de trabalho
 
