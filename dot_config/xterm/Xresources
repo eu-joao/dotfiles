@@ -1,5 +1,5 @@
-#include "themes/rose-pine"
-#include "themes/template"
+! Tema ativo, gerado pelo set-theme a partir da paleta do tema
+#include "themes/current"
 
 ! ── Janela ──
 UXTerm*maximized: true
