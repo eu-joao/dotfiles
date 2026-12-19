@@ -10,7 +10,7 @@ Este repositório guarda os dotfiles pessoais, geridos com chezmoi. O clone font
 
 ## Fluxo de trabalho
 
-- A `main` é a trunk. Não faça force-push nem apague a `main`. Trabalho não entra nela com commit direto.
+- A `main` é a trunk e está protegida contra force-push e deleção, inclusive para admins. Trabalho não entra nela com commit direto.
 - Cada etapa vive em uma issue (ou subissue). O trabalho acontece em uma branch `{numero}-{titulo-kebab}`, em worktree própria em `~/github/worktrees/`. Sem issue, use uma branch descritiva curta em kebab.
 - Não há Pull Requests neste repositório. A branch é local: nada é enviado para o remote antes do merge.
 - A branch nasce da `main` atualizada, sem misturar alterações não commitadas que já existam no clone fonte.
