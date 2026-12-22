@@ -55,8 +55,6 @@ def find_desktop_files(prefix):
 
 
 def _first_token_abs_path(token, prefix):
-    """Retorna o caminho absoluto do token se <prefix>/bin/token for um binário existente,
-    senão retorna o token original."""
     if os.path.isabs(token):
         return token
     candidate = prefix / "bin" / token
@@ -66,31 +64,28 @@ def _first_token_abs_path(token, prefix):
 
 
 def _resolve_icon_absolute(icon_val, prefix):
-    """Dado um nome de ícone (sem caminho), busca <prefix>/share/icons/hicolor/**/apps/<nome>.(svg|png).
-    Retorna o caminho absoluto preferindo SVG, senão o maior PNG. Se não achar, retorna None."""
     icon_dir = prefix / "share" / "icons" / "hicolor"
     if not icon_dir.is_dir():
         return None
 
     found_svg = None
     found_png = None
+    best_png_size = -1
 
-    # Percorre recursivamente o diretório hicolor
     for root, dirs, files in os.walk(icon_dir):
         for f in files:
             if not (f.endswith(".svg") or f.endswith(".png")):
                 continue
             stem = Path(f).stem
-            # O nome do ícone deve coincidir (exatamente ou sem extensão)
             if stem == icon_val:
                 full = Path(root) / f
                 if f.endswith(".svg"):
-                    # Preferir SVG. Se já achou SVG, manter o primeiro.
                     if found_svg is None:
                         found_svg = full
                 else:
-                    # Maior PNG (por número no nome)
-                    if found_png is None or _png_size(full) > _png_size(found_png):
+                    sz = _png_size(full)
+                    if sz > best_png_size:
+                        best_png_size = sz
                         found_png = full
 
     if found_svg is not None:
@@ -101,9 +96,7 @@ def _resolve_icon_absolute(icon_val, prefix):
 
 
 def _png_size(path):
-    """Tenta extrair o tamanho do nome de um arquivo PNG como 256x256."""
-    name = path.name  # ex: "foo-256x256.png"
-    # heuristic: look for WxH pattern
+    name = path.name
     import re
     m = re.search(r"(\d+)x(\d+)", name)
     if m:
@@ -112,26 +105,18 @@ def _png_size(path):
 
 
 def copy_desktop(src_path, prefix, dest_dir, marker):
-    """Lê src_path e escreve a cópia marcada em dest_dir/filename.
-
-    Retorna True se escreveu (marcador adicionado/confirmado), False se manteve original sem marker
-    (destino existente sem marker).
-    """
     filename = src_path.name
     dest_path = dest_dir / filename
 
-    # Verificar se destino já existe SEM marker
     if dest_path.is_file():
         try:
             first_line = dest_path.read_text(encoding="utf-8", errors="replace").splitlines()[0]
         except Exception:
             first_line = ""
         if MARKER not in first_line:
-            # Entrada manual existente (sem marker): respeitar, não sobrescrever
             print(f"brew-icons: aviso: {dest_path} existe sem marker; não sobrescrevendo", file=sys.stderr)
-            return False  # não sobrescreveu
+            return False
 
-    # Ler todas as linhas da fonte
     try:
         lines = src_path.read_text(encoding="utf-8", errors="replace").splitlines()
     except Exception:
@@ -141,66 +126,52 @@ def copy_desktop(src_path, prefix, dest_dir, marker):
     marker_written = False
 
     for i, line in enumerate(lines):
-        # Primeira linha: inserir marker se ainda não escrito
         if i == 0 and not marker_written:
             out_lines.append(f"{marker} {src_path}")
             marker_written = True
 
         if line.startswith("Exec="):
             rest = line[len("Exec="):].strip()
-            # Se começar com sh ou bash, deixa intacto
             if rest.startswith("sh ") or rest.startswith("bash "):
                 out_lines.append(line)
                 continue
-            # Primeiro token
             tokens = rest.split()
             if not tokens:
                 out_lines.append(line)
                 continue
             first = tokens[0]
             resolved = _first_token_abs_path(first, prefix)
-            # Reconstruir linha mantendo o restante dos tokens
             if resolved == first:
-                # nada mudou
                 out_lines.append(line)
             else:
-                # substituir primeiro token
                 new_rest = rest.replace(first, resolved, 1)
                 out_lines.append(f"Exec={new_rest}")
             continue
 
         if line.startswith("Icon="):
             icon_val = line[len("Icon="):].strip()
-            # Se já for caminho absoluto, deixa intacto
             if os.path.isabs(icon_val):
                 out_lines.append(line)
                 continue
-            # Tentar resolver para caminho absoluto
             abs_icon = _resolve_icon_absolute(icon_val, prefix)
             if abs_icon is not None:
-                # Substituir Icon= pelo caminho absoluto
                 new_line = line.replace(f"Icon={icon_val}", f"Icon={abs_icon}")
                 out_lines.append(new_line)
             else:
-                # não achou arquivo, deixa como está
                 out_lines.append(line)
             continue
 
-        # Outras linhas passam intactas
         out_lines.append(line)
 
-    # Se não escreveu marker (ex: fonte sem .desktop reconhecível?), adicione no início
     if not marker_written:
         out_lines.insert(0, f"{marker} {src_path}")
         marker_written = True
 
-    # Escrever destino
     dest_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
     return True
 
 
 def prune_orphan_marked(dest_dir, prefix):
-    """Remove cópias marcadas cuja fonte sumiu do prefix."""
     if not dest_dir.is_dir():
         return
     for entry in dest_dir.iterdir():
@@ -211,18 +182,16 @@ def prune_orphan_marked(dest_dir, prefix):
         except Exception:
             continue
         if MARKER not in first_line:
-            continue  # não é cópia nossa, ignora
-        # Fonte correspondente sumiu?
+            continue
         src_name = entry.name
         if not (prefix / "share" / "applications" / src_name).exists():
             entry.unlink()
-            # não considerar erro
 
 
 def run_update_desktop_database(dest_dir):
     cmd = shutil.which("update-desktop-database")
     if cmd is None:
-        return  # ausência não é erro
+        return
     try:
         subprocess.run([cmd, str(dest_dir)], check=False)
     except Exception:
@@ -243,14 +212,10 @@ def main():
     dest_dir = HOME / ".local" / "share" / "applications"
     dest_dir.mkdir(parents=True, exist_ok=True)
 
-    # Processar cada .desktop fonte
     for src_path in desktops:
         copy_desktop(src_path, prefix, dest_dir, MARKER)
 
-    # Poda de cópias órfãs
     prune_orphan_marked(dest_dir, prefix)
-
-    # Atualizar cache de ícones
     run_update_desktop_database(dest_dir)
 
 

@@ -30,3 +30,5 @@ jobs:
         run: xvfb-run -a python3 tests/check_themes.py
       - name: Rodar a suite do brew
         run: python3 tests/check_brew.py
+      - name: Rodar a suite dos icones do brew
+        run: python3 tests/check_brew_icons.py
