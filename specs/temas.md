@@ -11,7 +11,7 @@ set-theme --list     # lista os temas disponíveis
 set-theme --current  # mostra o tema ativo
 ```
 
-Os temas disponíveis são `rose-pine`, `dracula`, `gruvbox`, `catppuccin-mocha`, `solarized-osaka` e `tokyonight`. O xterm e o tmux recarregam na hora; no nvim e no fish, o tema novo vale a partir da próxima abertura.
+Os temas disponíveis são `rose-pine`, `dracula`, `gruvbox`, `catppuccin-mocha`, `solarized-osaka`, `tokyonight` e `nier-automata` (claro, inspirado na UI de NieR:Automata; referência de cores em `specs/nier-automata.md`). O xterm e o tmux recarregam na hora; no nvim e no fish, o tema novo vale a partir da próxima abertura.
 
 ## Onde mora cada coisa
 

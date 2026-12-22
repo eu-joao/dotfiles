@@ -27,9 +27,10 @@ PALETTES_SRC = ROOT / "dot_config/themes"
 XRESOURCES_SRC = ROOT / "dot_config/xterm/Xresources"
 TMUX_CONF_SRC = ROOT / "dot_config/tmux/tmux.conf"
 NVIM_THEMES_SRC = ROOT / "dot_config/nvim/lua/plugins/themes.lua"
+NVIM_COLORS_SRC = ROOT / "dot_config/nvim/colors"
 FISH_CONF_SRC = ROOT / "dot_config/fish/config.fish"
 THEME_IDS = sorted(p.parent.name for p in PALETTES_SRC.glob("*/palette.toml"))
-KNOWN_THEME_IDS = {"catppuccin-mocha", "dracula", "gruvbox", "rose-pine", "solarized-osaka", "tokyonight"}
+KNOWN_THEME_IDS = {"catppuccin-mocha", "dracula", "gruvbox", "nier-automata", "rose-pine", "solarized-osaka", "tokyonight"}
 
 
 class ThemeTestCase(unittest.TestCase):
@@ -83,6 +84,12 @@ class ThemeTestCase(unittest.TestCase):
         nvim_plugins = self.home / ".config/nvim/lua/plugins"
         nvim_plugins.mkdir(parents=True)
         shutil.copyfile(NVIM_THEMES_SRC, nvim_plugins / "themes.lua")
+
+        # Colorschemes locais (ex.: nier-automata): copia o diretorio
+        # colors/ inteiro, para o teste provar que eles carregam.
+        if NVIM_COLORS_SRC.is_dir():
+            shutil.copytree(
+                NVIM_COLORS_SRC, self.home / ".config/nvim/colors")
 
         fish_dir = self.home / ".config/fish"
         fish_dir.mkdir(parents=True)
@@ -311,6 +318,14 @@ class TestDinamico(ThemeTestCase):
                 expected = self.palette(theme_id)["nvim"]["colorscheme"]
                 self.assertEqual(self.nvim_probe(fragment_probe), expected)
                 self.assertEqual(self.nvim_probe(themes_probe), expected)
+                if (NVIM_COLORS_SRC / f"{expected}.lua").exists():
+                    local_probe = (
+                        'vim.opt.runtimepath:append('
+                        "vim.fn.expand('~/.config/nvim'))\n"
+                        f'vim.cmd("colorscheme {expected}")\n'
+                        'io.write(tostring(vim.g.colors_name))'
+                    )
+                    self.assertEqual(self.nvim_probe(local_probe), expected)
 
     def test_nvim_sem_fragmento_usa_fallback(self):
         (self.home / ".config/nvim/lua/config").mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,43 @@
+# Tema nier-automata: claro e bege, inspirado na UI de NieR:Automata.
+# Referencias, fontes de cada cor e desvios: specs/nier-automata.md (issue #16).
+
+[cores]
+bg           = "#ddd8c7"
+fg           = "#49463d"
+cursor       = "#49463d"
+pointer      = "#49463d"
+selection_bg = "#594e4a"
+selection_fg = "#f0ece0"
+bold         = "#8f4433"
+underline    = "#4d637d"
+italic       = "#7b5a6e"
+blink        = "#a03d2d"
+ansi = [
+  "#403c31",
+  "#a03d2d",
+  "#55663a",
+  "#7d621a",
+  "#4d637d",
+  "#7b5a6e",
+  "#4d6f6a",
+  "#7a7462",
+  "#6e695b",
+  "#b85c46",
+  "#71855a",
+  "#a8893c",
+  "#6d84a0",
+  "#97798c",
+  "#718f88",
+  "#49463d"
+]
+
+[tmux]
+accent              = "#8f4433"
+accent_bright       = "#7e3b2c"
+separator           = "#b0ab98"
+bg_secondary        = "#c3bda8"
+bg_secondary_tinted = "#cdc3ab"
+inactive_fg         = "#6e695b"
+
+[nvim]
+colorscheme = "nier-automata"
