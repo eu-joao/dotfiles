@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Mantem o Brewfile do repo de dotfiles atualizado com o brew real.
+
+Roda `brew bundle dump --describe --force` para gerar o Brewfile na raiz
+do clone e, se o arquivo mudou, commita somente ele (mensagem
+"atualiza Brewfile") e faz push na main.
+
+O repo de dotfiles e localizado com `chezmoi source-path`. Para os
+testes, a variavel de ambiente BREW_BACKUP_REPO aponta direto para o
+repo temporario, sem depender do chezmoi.
+
+Sem brew no PATH, o script avisa e sai sem erro: quem chama (o hook do
+chezmoi apply) decide se a ausencia e fatal -- e, para o apply, nao e.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+BREWFILE_NAME = "Brewfile"
+COMMIT_MESSAGE = "atualiza Brewfile"
+REPO_ENV_VAR = "BREW_BACKUP_REPO"
+
+
+def warn(message):
+    print(f"brew-backup: aviso: {message}", file=sys.stderr)
+
+
+def error(message):
+    print(f"brew-backup: erro: {message}", file=sys.stderr)
+    return 1
+
+
+def run_git(repo, *args):
+    return subprocess.run(
+        ["git", "-C", str(repo), *args],
+        capture_output=True,
+        text=True,
+    )
+
+
+def find_repo():
+    override = os.environ.get(REPO_ENV_VAR, "").strip()
+    if override:
+        return Path(override).expanduser()
+    chezmoi = shutil.which("chezmoi")
+    if not chezmoi:
+        return None
+    result = subprocess.run(
+        [chezmoi, "source-path"],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0 or not result.stdout.strip():
+        return None
+    return Path(result.stdout.strip()).expanduser()
+
+
+def git_lines(repo, *args):
+    """Saida do git em linhas, ou None se o comando falhar."""
+    result = run_git(repo, *args)
+    if result.returncode != 0:
+        return None
+    return [line.strip() for line in result.stdout.splitlines() if line.strip()]
+
+
+def main():
+    brew = shutil.which("brew")
+    if brew is None:
+        warn("brew não encontrado no PATH; backup ignorado")
+        return 0
+
+    repo = find_repo()
+    if repo is None:
+        return error(
+            "não foi possível localizar o repo de dotfiles "
+            f"({REPO_ENV_VAR} não definido e `chezmoi source-path` falhou)"
+        )
+    if not repo.is_dir():
+        return error(f"repo de dotfiles não encontrado: {repo}")
+
+    brewfile = repo / BREWFILE_NAME
+    dump = subprocess.run(
+        [brew, "bundle", "dump", "--describe", "--force", f"--file={brewfile}"],
+        check=False,
+    )
+    if dump.returncode != 0:
+        return error("brew bundle dump falhou; backup cancelado")
+    if not brewfile.is_file():
+        return error(f"brew bundle dump não gerou o {BREWFILE_NAME}: {brewfile}")
+
+    changed = git_lines(repo, "status", "--porcelain", "--", BREWFILE_NAME)
+    if changed is None:
+        return error(f"git status falhou no repo {repo}")
+    if not changed:
+        return 0
+
+    # Antes de commitar, conferir o indice: se ja houver outro arquivo
+    # staged que nao seja o Brewfile, nao commitar nada. O backup nunca
+    # varre mudanca alheia para dentro do commit do Brewfile.
+    staged = git_lines(repo, "diff", "--cached", "--name-only")
+    if staged is None:
+        return error(f"git diff --cached falhou no repo {repo}")
+    alien = [path for path in staged if path != BREWFILE_NAME]
+    if alien:
+        warn(
+            "há outro arquivo staged além do Brewfile "
+            f"({', '.join(alien)}); nada foi commitado"
+        )
+        return 1
+
+    add = run_git(repo, "add", "--", BREWFILE_NAME)
+    if add.returncode != 0:
+        return error(f"git add do {BREWFILE_NAME} falhou: {add.stderr.strip()}")
+
+    staged = git_lines(repo, "diff", "--cached", "--name-only")
+    if staged is None:
+        return error(f"git diff --cached falhou no repo {repo}")
+    alien = [path for path in staged if path != BREWFILE_NAME]
+    if alien:
+        warn(
+            "há outro arquivo staged além do Brewfile "
+            f"({', '.join(alien)}); nada foi commitado"
+        )
+        return 1
+
+    commit = run_git(repo, "commit", "-m", COMMIT_MESSAGE)
+    if commit.returncode != 0:
+        return error(f"git commit do {BREWFILE_NAME} falhou: {commit.stderr.strip()}")
+
+    push = run_git(repo, "push", "origin", "main")
+    if push.returncode != 0:
+        return error(f"git push do {BREWFILE_NAME} falhou: {push.stderr.strip()}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -3,6 +3,7 @@ fastfetch.png
 AGENTS.md
 specs/
 tests/
+Brewfile
 .github/
 .config/xterm/themes/current
 .config/tmux/themes/current.conf

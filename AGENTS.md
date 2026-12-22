@@ -14,6 +14,7 @@ Este repositório guarda os dotfiles pessoais, geridos com chezmoi. O clone font
 - A `main` é a trunk e está protegida contra force-push e deleção, inclusive para admins. Trabalho não entra nela com commit direto.
 - Cada etapa vive em uma issue (ou subissue). O trabalho acontece em uma branch `{numero}-{titulo-kebab}`, em worktree própria em `~/github/worktrees/`. Sem issue, use uma branch descritiva curta em kebab.
 - Não há Pull Requests neste repositório: a branch vai para o remote (push só dela), o CI roda a cada push em qualquer branch, e o merge com squash é feito direto na `main`.
+- Exceção, só para o `Brewfile`: arquivo gerado pelo `brew bundle dump`. O `brew-backup`, rodado pelo hook a cada `chezmoi apply`, é a única coisa que commita direto na `main` — e commita **somente** o `Brewfile` (mensagem `atualiza Brewfile`), com push em seguida. Ver `specs/brew.md`.
 - A branch nasce da `main` atualizada, sem misturar alterações não commitadas que já existam no clone fonte.
 - O merge com squash só acontece com as validações locais pertinentes ao que mudou **e** o CI verdes. Commits novos na branch disparam o CI de novo.
 - Com tudo verde, faça merge com squash da branch na `main` (`git merge --squash`), commit com o padrão de mensagem abaixo e push da `main`.
