@@ -1,0 +1,44 @@
+# Tema tokyonight: paleta unica do sistema de temas (issue #1).
+# Cores da variante night do tokyonight.nvim: paleta storm/night e o
+# extra oficial de kitty (cores de terminal ja calculadas pelo plugin).
+
+[cores]
+bg           = "#1a1b26"
+fg           = "#c0caf5"
+cursor       = "#c0caf5"
+pointer      = "#c0caf5"
+selection_bg = "#283457"
+selection_fg = "#c0caf5"
+bold         = "#c0caf5"
+underline    = "#7aa2f7"
+italic       = "#9d7cd8"
+blink        = "#f7768e"
+ansi = [
+  "#15161e",
+  "#f7768e",
+  "#9ece6a",
+  "#e0af68",
+  "#7aa2f7",
+  "#bb9af7",
+  "#7dcfff",
+  "#a9b1d6",
+  "#414868",
+  "#ff899d",
+  "#9fe044",
+  "#faba4a",
+  "#8db0ff",
+  "#c7a9ff",
+  "#a4daff",
+  "#c0caf5"
+]
+
+[tmux]
+accent              = "#7aa2f7"
+accent_bright       = "#8db0ff"
+separator           = "#292e42"
+bg_secondary        = "#292e42"
+bg_secondary_tinted = "#394b70"
+inactive_fg         = "#565f89"
+
+[nvim]
+colorscheme = "tokyonight"
