@@ -88,6 +88,9 @@ end
 # └────────────────────────────────────────────────────────────────────────────┘
 # Sem plugins: autosuggestions (→ aceita) e syntax highlighting já são nativos do fish.
 
+# Bitwarden
+export SSH_AUTH_SOCK=/home/abacate/.bitwarden-ssh-agent.sock
+
 # Tema ativo gerado pelo set-theme (cores do syntax highlighting)
 if test -f ~/.config/fish/themes/current.fish
     source ~/.config/fish/themes/current.fish
