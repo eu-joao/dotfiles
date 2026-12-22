@@ -1,6 +1,6 @@
 # Sistema de temas
 
-Um comando troca as cores do xterm, do tmux e do nvim de uma vez. O desenho completo está na issue #1 (fechada); aqui fica o uso do dia a dia e como estender.
+Um comando troca as cores do xterm, do tmux, do nvim e do fish de uma vez. O desenho completo está na issue #1 (fechada); aqui fica o uso do dia a dia e como estender.
 
 ## Trocar de tema
 
@@ -31,6 +31,14 @@ Na primeira instalação, um script do chezmoi aplica o `rose-pine` se ainda nã
 ## Adicionar um app novo no futuro
 
 Aplique o mesmo desenho: um template de geração dentro do `set-theme` para o formato daquele app, um arquivo `current` gerado no diretório dele, e a configuração do app apontando para esse `current`. Os tokens semânticos da paleta (`bg`, `accent`, ...) são o ponto de partida para apps com interface gráfica.
+
+## Fastfetch
+
+O fastfetch não tem arquivo de tema gerado e a configuração dele não muda: o módulo `colors` emite blocos nas cores ANSI 40–47/100–107, que o terminal pinta com os `color0`–`color15` do tema ativo — então o bloco de cores acompanha cada tema sem nenhuma configuração. O logo (sixel) é uma imagem e não depende da paleta. Verificado capturando a saída dele sob um terminal e conferindo que os 16 valores mudam no `xrdb -query` a cada tema.
+
+As cores das chaves, do título e do separador continuam sendo as padrão do próprio fastfetch, de propósito: colorir essas partes por tema exigiria gerar o config inteiro, o que não vale o ganho.
+
+Para reverificar: aplique outro tema com `set-theme <tema>`, abra um terminal e rode `fastfetch` — o bloco `Colors` muda junto.
 
 ## Testes
 
