@@ -11,12 +11,12 @@ set-theme --list     # lista os temas disponíveis
 set-theme --current  # mostra o tema ativo
 ```
 
-Os temas disponíveis são `rose-pine`, `dracula`, `gruvbox`, `catppuccin-mocha`, `solarized-osaka` e `tokyonight`. O xterm e o tmux recarregam na hora; no nvim, o tema novo vale a partir da próxima abertura.
+Os temas disponíveis são `rose-pine`, `dracula`, `gruvbox`, `catppuccin-mocha`, `solarized-osaka` e `tokyonight`. O xterm e o tmux recarregam na hora; no nvim e no fish, o tema novo vale a partir da próxima abertura.
 
 ## Onde mora cada coisa
 
 - Paleta de cada tema: `~/.config/themes/<id>/palette.toml` (no repo: `dot_config/themes/<id>/palette.toml`). É a fonte única das cores, nas seções `[cores]`, `[tmux]` e `[nvim]`.
-- Arquivo de tema ativo, gerado pelo `set-theme`: `~/.config/xterm/themes/current`, `~/.config/tmux/themes/current.conf` e `~/.config/nvim/lua/config/current_theme.lua`. Não edite esses arquivos à mão: a próxima troca de tema os sobrescreve, e o `chezmoi apply` não toca neles.
+- Arquivo de tema ativo, gerado pelo `set-theme`: `~/.config/xterm/themes/current`, `~/.config/tmux/themes/current.conf`, `~/.config/nvim/lua/config/current_theme.lua` e `~/.config/fish/themes/current.fish`. Não edite esses arquivos à mão: a próxima troca de tema os sobrescreve, e o `chezmoi apply` não toca neles.
 - Tema ativo registrado: `~/.local/state/set-theme/current`.
 - O comando em si: `~/.local/bin/set-theme` (no repo: `dot_local/bin/executable_set-theme`), um script Python 3 só com a biblioteca padrão.
 

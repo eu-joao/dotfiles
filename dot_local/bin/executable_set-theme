@@ -93,6 +93,10 @@ def nvim_current():
     return home_path(".config", "nvim", "lua", "config", "current_theme.lua")
 
 
+def fish_current():
+    return home_path(".config", "fish", "themes", "current.fish")
+
+
 def error(message):
     print(f"set-theme: erro: {message}", file=sys.stderr)
     return 1
@@ -247,6 +251,39 @@ def render_tmux(theme_id, cores, tmux):
     return "\n".join(lines)
 
 
+def render_fish(theme_id, cores, tmux):
+    ansi = cores["ansi"]
+    accent = tmux["accent"]
+    inactive = tmux["inactive_fg"]
+    variables = [
+        ("fish_color_normal", cores["fg"]),
+        ("fish_color_command", accent),
+        ("fish_color_builtin", accent),
+        ("fish_color_function", accent),
+        ("fish_color_keyword", accent),
+        ("fish_color_param", cores["fg"]),
+        ("fish_color_quote", ansi[3]),
+        ("fish_color_comment", inactive),
+        ("fish_color_error", ansi[1]),
+        ("fish_color_cancel", ansi[1]),
+        ("fish_color_escape", ansi[6]),
+        ("fish_color_operator", ansi[5]),
+        ("fish_color_redirection", ansi[5]),
+        ("fish_color_end", ansi[5]),
+        ("fish_color_statement_terminator", ansi[5]),
+        ("fish_color_autosuggestion", inactive),
+        ("fish_color_history_current", accent),
+        ("fish_color_match", accent),
+        ("fish_color_valid_path", ansi[4]),
+        ("fish_color_selection", cores["selection_bg"]),
+        ("fish_color_search_match", accent),
+    ]
+    lines = [f"# Tema: {theme_id} (gerado por set-theme)"]
+    lines += [f'set -g {var} "{value}"' for var, value in variables]
+    lines.append("")
+    return "\n".join(lines)
+
+
 def render_nvim(theme_id, nvim):
     header = f"-- Tema ativo: {theme_id} (gerado por set-theme)"
     return f"{header}\nreturn {json.dumps(nvim['colorscheme'], ensure_ascii=False)}\n"
@@ -329,6 +366,7 @@ def apply_theme(theme_id, palettes):
         (xterm_current(), render_xterm(theme_id, palette["cores"])),
         (tmux_current(), render_tmux(theme_id, palette["cores"], palette["tmux"])),
         (nvim_current(), render_nvim(theme_id, palette["nvim"])),
+        (fish_current(), render_fish(theme_id, palette["cores"], palette["tmux"])),
         (state_file(), f"{theme_id}\n"),
     ]
     write_files_atomically(contents)

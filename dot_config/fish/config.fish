@@ -87,3 +87,8 @@ end
 # │ Plugins                                                                    │
 # └────────────────────────────────────────────────────────────────────────────┘
 # Sem plugins: autosuggestions (→ aceita) e syntax highlighting já são nativos do fish.
+
+# Tema ativo gerado pelo set-theme (cores do syntax highlighting)
+if test -f ~/.config/fish/themes/current.fish
+    source ~/.config/fish/themes/current.fish
+end

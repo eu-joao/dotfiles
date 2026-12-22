@@ -7,6 +7,7 @@ tests/
 .config/xterm/themes/current
 .config/tmux/themes/current.conf
 .config/nvim/lua/config/current_theme.lua
+.config/fish/themes/current.fish
 **/.git/
 **/.gitignore
 **/.zcompdump*

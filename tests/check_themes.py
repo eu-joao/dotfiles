@@ -27,6 +27,7 @@ PALETTES_SRC = ROOT / "dot_config/themes"
 XRESOURCES_SRC = ROOT / "dot_config/xterm/Xresources"
 TMUX_CONF_SRC = ROOT / "dot_config/tmux/tmux.conf"
 NVIM_THEMES_SRC = ROOT / "dot_config/nvim/lua/plugins/themes.lua"
+FISH_CONF_SRC = ROOT / "dot_config/fish/config.fish"
 THEME_IDS = sorted(p.parent.name for p in PALETTES_SRC.glob("*/palette.toml"))
 KNOWN_THEME_IDS = {"catppuccin-mocha", "dracula", "gruvbox", "rose-pine", "solarized-osaka", "tokyonight"}
 
@@ -83,9 +84,15 @@ class ThemeTestCase(unittest.TestCase):
         nvim_plugins.mkdir(parents=True)
         shutil.copyfile(NVIM_THEMES_SRC, nvim_plugins / "themes.lua")
 
+        fish_dir = self.home / ".config/fish"
+        fish_dir.mkdir(parents=True)
+        shutil.copyfile(FISH_CONF_SRC, fish_dir / "config.fish")
+
     def env(self, path=None):
         env = dict(os.environ)
         env["HOME"] = str(self.home)
+        env["XDG_CONFIG_HOME"] = str(self.home / ".config")
+        env["TERM"] = "xterm-256color"
         env["TMUX_TMPDIR"] = str(self.home / "tmux-tmp")
         env["PATH"] = path or f"{self.fakebin}:{os.environ.get('PATH', '')}"
         return env
@@ -105,6 +112,7 @@ class ThemeTestCase(unittest.TestCase):
             "xterm": self.home / ".config/xterm/themes/current",
             "tmux": self.home / ".config/tmux/themes/current.conf",
             "nvim": self.home / ".config/nvim/lua/config/current_theme.lua",
+            "fish": self.home / ".config/fish/themes/current.fish",
             "state": self.home / ".local/state/set-theme/current",
         }
         return {name: path.read_bytes() for name, path in files.items()}
@@ -168,6 +176,16 @@ class TestTemas(ThemeTestCase):
                     'set -g mode-style "fg=#{@theme-bg},bg=#{@theme-accent}"',
                 ]:
                     self.assertIn(line, tmux_text)
+
+                fish_text = generated["fish"].decode()
+                for line in [
+                    f'set -g fish_color_command "{tmux_pal["accent"]}"',
+                    f'set -g fish_color_quote "{cores["ansi"][3]}"',
+                    f'set -g fish_color_comment "{tmux_pal["inactive_fg"]}"',
+                    f'set -g fish_color_error "{cores["ansi"][1]}"',
+                    f'set -g fish_color_selection "{cores["selection_bg"]}"',
+                ]:
+                    self.assertIn(line, fish_text)
 
     def test_idempotente(self):
         self.apply_ok("dracula")
@@ -310,6 +328,27 @@ class TestDinamico(ThemeTestCase):
             ["nvim", "--headless", "-u", "NONE", "-c", f"luafile {probe}", "+qa"],
             capture_output=True, text=True, timeout=30, env=self.env())
         self.assertEqual(result.stdout.strip(), "rose-pine")
+
+
+class TestFish(ThemeTestCase):
+    def test_fish_syntax_ok_e_le_current(self):
+        fish = shutil.which("fish")
+        self.assertIsNotNone(fish, "fish nao encontrado para o teste dinamico")
+        for theme_id in THEME_IDS:
+            with self.subTest(theme=theme_id):
+                self.apply_ok(theme_id)
+                current = self.home / ".config/fish/themes/current.fish"
+                checked = subprocess.run(
+                    [fish, "-n", str(current)],
+                    capture_output=True, text=True, timeout=30, env=self.env())
+                self.assertEqual(checked.returncode, 0, checked.stderr)
+                shown = subprocess.run(
+                    [fish, "-i", "-c", "echo $fish_color_command"],
+                    capture_output=True, text=True, timeout=30,
+                    stdin=subprocess.DEVNULL, env=self.env())
+                self.assertEqual(shown.returncode, 0, shown.stderr)
+                expected = self.palette(theme_id)["tmux"]["accent"]
+                self.assertEqual(shown.stdout.strip().splitlines()[-1], expected)
 
 
 class TestMenuEInstalacao(ThemeTestCase):
