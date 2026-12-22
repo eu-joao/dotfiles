@@ -1,0 +1,44 @@
+# Tema solarized-osaka: paleta unica do sistema de temas (issue #1).
+# Cores calculadas da paleta original do plugin solarized-osaka.nvim
+# (colors.lua/theme.lua), com a conversao HSL truncada do hsl.lua dele.
+
+[cores]
+bg           = "#001419"
+fg           = "#839395"
+cursor       = "#adb7b7"
+pointer      = "#839395"
+selection_bg = "#063540"
+selection_fg = "#839395"
+bold         = "#adb7b7"
+underline    = "#268bd3"
+italic       = "#6d71c4"
+blink        = "#db302d"
+ansi = [
+  "#001419",
+  "#db302d",
+  "#849900",
+  "#b28500",
+  "#268bd3",
+  "#d23681",
+  "#29a298",
+  "#839395",
+  "#001419",
+  "#db302d",
+  "#849900",
+  "#b28500",
+  "#268bd3",
+  "#d23681",
+  "#29a298",
+  "#839395"
+]
+
+[tmux]
+accent              = "#268bd3"
+accent_bright       = "#46acf5"
+separator           = "#002c38"
+bg_secondary        = "#002c38"
+bg_secondary_tinted = "#063540"
+inactive_fg         = "#576d74"
+
+[nvim]
+colorscheme = "solarized-osaka"

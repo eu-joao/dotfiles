@@ -28,7 +28,7 @@ XRESOURCES_SRC = ROOT / "dot_config/xterm/Xresources"
 TMUX_CONF_SRC = ROOT / "dot_config/tmux/tmux.conf"
 NVIM_THEMES_SRC = ROOT / "dot_config/nvim/lua/plugins/themes.lua"
 THEME_IDS = sorted(p.parent.name for p in PALETTES_SRC.glob("*/palette.toml"))
-KNOWN_THEME_IDS = {"catppuccin-mocha", "dracula", "gruvbox", "rose-pine"}
+KNOWN_THEME_IDS = {"catppuccin-mocha", "dracula", "gruvbox", "rose-pine", "solarized-osaka"}
 
 
 class ThemeTestCase(unittest.TestCase):

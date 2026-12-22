@@ -49,6 +49,13 @@ return {
     },
   },
   {
+    "craftzdog/solarized-osaka.nvim",
+    priority = 1000,
+    opts = {
+      transparent = true,
+    },
+  },
+  {
     "folke/tokyonight.nvim",
     opts = {
       transparent = true,

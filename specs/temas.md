@@ -11,7 +11,7 @@ set-theme --list     # lista os temas disponíveis
 set-theme --current  # mostra o tema ativo
 ```
 
-Os temas do v1 são `rose-pine`, `dracula`, `gruvbox` e `catppuccin-mocha`. O xterm e o tmux recarregam na hora; no nvim, o tema novo vale a partir da próxima abertura.
+Os temas disponíveis são `rose-pine`, `dracula`, `gruvbox`, `catppuccin-mocha` e `solarized-osaka`. O xterm e o tmux recarregam na hora; no nvim, o tema novo vale a partir da próxima abertura.
 
 ## Onde mora cada coisa
 
